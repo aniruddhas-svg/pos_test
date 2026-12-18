@@ -1,0 +1,14 @@
+{
+  	"success": true,
+ 	"message": "Login Successful",
+  	"token": "rbUEBDJWNJ....",
+  	"user": {
+    	"id": 1,
+    	"username": "Aniruddha",
+   	    "status": 1, 
+    	"createdOn": "2026-12-16T05:30:00.000Z",	
+    	"createdBy": 1,
+    	"updatedOn": "2026-12-16T05:30:00.000Z",
+    	"UpdatedBy": 1
+  	}
+}

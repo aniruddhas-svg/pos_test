@@ -1,0 +1,9 @@
+{
+	"success": true,
+	"message": "Quantity updated successfully",
+	"data":{
+		"product_id": 1,
+		"sku": "RB5228-2000",
+		"current_quantity": 3
+	}
+}

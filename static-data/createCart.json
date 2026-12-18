@@ -1,0 +1,7 @@
+{
+	"success": true,
+	"message": "Cart created successfully",
+	"user_id": 1,
+	"customer_id": 1,
+	"quote_id": 1
+}

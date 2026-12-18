@@ -1,0 +1,16 @@
+{
+	"success": true,
+	"message": "Product Fetched Successfully",
+	"id":1,
+	"sku": "FT1716MFP10MWHV",
+	"product_name": "Tees By Fastrack White Wayfarer",
+	"category": "Eyeglasses",
+	"price": 420,
+	"stock": 10,
+	"image" : "tees_image",
+	"material": "TR90",
+	"height": "54",
+	"width": "36",
+	"temple_length": "142",
+	"color": "White"
+}

@@ -1,0 +1,18 @@
+{
+  "success": true,
+  "message": "Customer Fetched Successfully",
+  "customerData": [
+    {
+      "id": 1,
+      "first_name": "Aniruddha",
+      "last_name": "Singh",
+      "mobile_number": "9876543290"
+    },
+    {
+      "id": 2,
+      "first_name": "Rohit",
+      "last_name": "Sharma",
+      "mobile_number": "8976595647"
+    }
+  ]
+}
