@@ -1,0 +1,10 @@
+{
+	"sucsess":true,
+	"message":"Customer Fetched Successfully",
+	"customer":{
+	"id": 1,
+	"first_name": "Aniruddha",
+	"last_name": "Silimkar",
+	"mobile_number": "9876543290"
+	}	
+}
