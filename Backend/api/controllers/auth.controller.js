@@ -7,6 +7,8 @@ const login= async (req,res) =>{
     try{
         const {username, password}=req.body;
 
+        //console.log("LOGIN REQUEST BODY:", req.body);
+
         if(!username || !password){
             return res.status(500).json({
                 success: false,
