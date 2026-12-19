@@ -1,20 +1,20 @@
 const express = require("express");
 const router = express.Router();
 
-const getAllCustomer = require("../static-data/getAllCustomer.json");
+const {getAllCustomers, getCustomerById} =require("../controllers/customer.controller")
 const errorData=require("../static-data/errorMessage.json");
-// const getCustomer = require("../static-data/getCustomer.json");
 
-const customerId = require("../controllers/customer.controller");
+const {verifyToken}=require("../middleware/auth.middleware")
 
-router.get("/all", (req, res) => {
-  res.json(getAllCustomer);
-});
-  
+//for all customers
+router.get("/all", verifyToken, getAllCustomers);
+
+//if no customer_id is passed
 router.get("/", (req, res) => {
     res.json(errorData);
 })
 
-router.get('/:id', customerId.getCustomerById);
+//for a particular customer with id
+router.get('/:id', verifyToken, getCustomerById);
 
 module.exports = router;
