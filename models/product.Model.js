@@ -176,24 +176,58 @@
 
 const pool = require("../config/db");
 
-//fetch all active products
-const getAllProducts = async () => {
-  const [rows] = await pool.query(
-    "SELECT * FROM catalogue WHERE status = 1"
+// //fetch all active products
+// const getAllProducts = async () => {
+//   const [rows] = await pool.query(
+//     "SELECT * FROM catalogue WHERE status = 1"
+//   );
+//   return rows;
+// };
+
+// //fetch filtered by normalized category
+// const getProductsByCategory = async (normalizedCategory) => {
+//   const [rows] = await pool.query(
+//     `SELECT * FROM catalogue 
+//      WHERE status = 1 
+//      AND REPLACE(REPLACE(LOWER(category), ' ', ''), '-', '') = ?`,
+//     [normalizedCategory]
+//   );
+//   return rows;
+// };
+
+//fetch paginated & optionally category-filtered products
+const getPaginatedProducts = async ({ category = null, limit = 8, offset = 0 }) => {
+  // 1. Base condition: only active products
+  let whereClause = "WHERE status = 1";
+  const queryParams = [];
+
+  //if a specific category is passed (and isn't "all"), add it to the filter
+  if (category && category.toLowerCase() !== "all" && category.toLowerCase() !== "allitems") {
+    // Normalizes spaces/hyphens/case (e.g., "contact-lenses" matches "Contact Lenses")
+    whereClause += " AND LOWER(REPLACE(REPLACE(category, ' ', ''), '-', '')) = ?";
+    const normalizedCategory = category.toLowerCase().replace(/[\s-]/g, "");
+    queryParams.push(normalizedCategory);
+  }
+  //count total matching products BEFORE applying LIMIT/OFFSET
+  const [countRows] = await pool.query(
+    `SELECT COUNT(*) AS total FROM catalogue ${whereClause}`,
+    queryParams
   );
-  return rows;
+  const totalItems = countRows[0].total;
+
+  //fetch the specific page's slice of products
+  const [rows] = await pool.query(
+    `SELECT * FROM catalogue ${whereClause} ORDER BY product_id ASC LIMIT ? OFFSET ?`,
+    [...queryParams, Number(limit), Number(offset)]
+  );
+
+  //return both the sliced products and the total count
+  return {
+    products: rows,
+    totalItems
+  };
 };
 
-//fetch filtered by normalized category
-const getProductsByCategory = async (normalizedCategory) => {
-  const [rows] = await pool.query(
-    `SELECT * FROM catalogue 
-     WHERE status = 1 
-     AND REPLACE(REPLACE(LOWER(category), ' ', ''), '-', '') = ?`,
-    [normalizedCategory]
-  );
-  return rows;
-};
 
 
 const getProductById = async (productId) => {
@@ -205,7 +239,6 @@ const getProductById = async (productId) => {
 };
 
 module.exports = {
-  getAllProducts,
-  getProductsByCategory,
+  getPaginatedProducts,
   getProductById
 };
