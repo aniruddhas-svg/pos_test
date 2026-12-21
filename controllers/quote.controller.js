@@ -295,6 +295,7 @@ const getCart = async (req, res) => {
 
     return res.status(200).json({
       success: true,
+      message:"Cart fetched",
       data: {
         ...quote,
         total_price: calculateTotal(items),
@@ -356,14 +357,25 @@ const addProductToCart = async (req, res) => {
     //fetch updated joined items and recalculate total_price
     const items = await QuoteModel.getQuoteItems(quoteId);
 
+    // return res.status(200).json({
+    //   success: true,
+    //   message: "Product added successfully",
+    //   quote_id: quote.quote_id,
+    //   user_id: quote.user_id,
+    //   customer_id: quote.customer_id,
+    //   total_price: calculateTotal(items),
+    //   cartItems: items
+    // });
     return res.status(200).json({
       success: true,
-      message: "Product added successfully",
-      quote_id: quote.quote_id,
-      user_id: quote.user_id,
-      customer_id: quote.customer_id,
-      total_price: calculateTotal(items),
-      cartItems: items
+      message: " Product added successfully",
+      data:{
+        quote_id:quote.quote_id,
+        user_id:quote.user_id,
+        customer_id:quote.customer_id,
+        total_price: calculateTotal(items),
+        items:items
+      }
     });
   } catch (error) {
     console.error("addProductToCart error:", error);
@@ -423,12 +435,23 @@ const updateQuantity = async (req, res) => {
     //return updated cart items and recalculated total_price
     const items = await QuoteModel.getQuoteItems(quoteId);
 
-    return res.status(200).json({
+    // return res.status(200).json({
+    //   success: true,
+    //   message: newQuantity <= 0 ? "Item removed from cart" : "Quantity updated successfully",
+    //   quote_id: quote.quote_id,
+    //   total_price: calculateTotal(items),
+    //   cartItems: items
+    // });
+      return res.status(200).json({
       success: true,
-      message: newQuantity <= 0 ? "Item removed from cart" : "Quantity updated successfully",
-      quote_id: quote.quote_id,
-      total_price: calculateTotal(items),
-      cartItems: items
+      message: "Quantity Updated",
+      data:{
+        quote_id:quote.quote_id,
+        user_id:quote.user_id,
+        customer_id:quote.customer_id,
+        total_price: calculateTotal(items),
+        items:items
+      }
     });
   } catch (error) {
     console.error("updateQuantity error:", error);
@@ -475,12 +498,23 @@ const removeItem = async (req, res) => {
     //eturn updated items and recalculated total_price
     const items = await QuoteModel.getQuoteItems(quoteId);
 
-    return res.status(200).json({
+    // return res.status(200).json({
+    //   success: true,
+    //   message: "Item removed from cart",
+    //   quote_id: quote.quote_id,
+    //   total_price: calculateTotal(items),
+    //   cartItems: items
+    // });
+      return res.status(200).json({
       success: true,
-      message: "Item removed from cart",
-      quote_id: quote.quote_id,
-      total_price: calculateTotal(items),
-      cartItems: items
+      message: "Item removed",
+      data:{
+        quote_id:quote.quote_id,
+        user_id:quote.user_id,
+        customer_id:quote.customer_id,
+        total_price: calculateTotal(items),
+        items:items
+      }
     });
   } catch (error) {
     console.error("removeItem error:", error);
@@ -512,12 +546,23 @@ const clearCart = async (req, res) => {
       updatedBy: username
     });
 
-    return res.status(200).json({
+    // return res.status(200).json({
+    //   success: true,
+    //   message: "Cart cleared successfully",
+    //   quote_id: quote.quote_id,
+    //   total_price: 0,
+    //   cartItems: []
+    // });
+      return res.status(200).json({
       success: true,
-      message: "Cart cleared successfully",
-      quote_id: quote.quote_id,
-      total_price: 0,
-      cartItems: []
+      message: "Cart cleared",
+      data:{
+        quote_id:quote.quote_id,
+        user_id:quote.user_id,
+        customer_id:quote.customer_id,
+        total_price: 0,
+        items:[]
+      }
     });
   } catch (error) {
     console.error("clearCart error:", error);
@@ -560,13 +605,25 @@ const duplicateItem = async(req,res) => {
     //fetch updated joined items and recalculate total_price
     const items = await QuoteModel.getQuoteItems(quoteId);
 
-    return res.status(200).json({
+    // return res.status(200).json({
+    //   success: true,
+    //   message: "Item duplicated successfully",
+    //   quote_id: quote.quote_id,
+    //   duplicated_item_id: newQuoteItemId,
+    //   total_price: calculateTotal(items),
+    //   cartItems: items
+    // });
+      return res.status(200).json({
       success: true,
-      message: "Item duplicated successfully",
-      quote_id: quote.quote_id,
-      duplicated_item_id: newQuoteItemId,
-      total_price: calculateTotal(items),
-      cartItems: items
+      message: "Item duplicated",
+      data:{
+        quote_id:quote.quote_id,
+        duplicated_item_id: newQuoteItemId,
+        user_id:quote.user_id,
+        customer_id:quote.customer_id,
+        total_price: calculateTotal(items),
+        items:items
+      }
     });
 
   }catch(error){

@@ -125,17 +125,19 @@ const getQuoteItemById = async (quoteId, quoteItemId) => {
 //Add product to quote_items (increments quantity if product_id already exists in quote)
 const addOrIncrementQuoteItem = async ({ quoteId, productId, quantity, price, createdBy }) => {
   const [existing] = await pool.query(
-    "SELECT * FROM quote_items WHERE quote_id = ? AND product_id = ? AND status = 1 LIMIT 1",
+    "SELECT quote_id, product_id, quantity, quote_item_id  FROM quote_items WHERE quote_id = ? AND product_id = ? AND status = 1 LIMIT 1",
     [quoteId, productId]
   );
 
   if (existing.length > 0) {
-    const newQty = existing[0].quantity + Number(quantity);
+    //existing[0]
+    const existingProduct=existing[0];
+    const newQty = existingProduct.quantity + Number(quantity);
     await pool.query(
       "UPDATE quote_items SET quantity = ?, updated_by = ? WHERE quote_item_id = ?",
-      [newQty, createdBy, existing[0].quote_item_id]
+      [newQty, createdBy, existingProduct.quote_item_id]
     );
-    return existing[0].quote_item_id;
+    return existingProduct.quote_item_id;
   }
 
   const [result] = await pool.query(
