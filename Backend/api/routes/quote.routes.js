@@ -1,38 +1,31 @@
-
-const express = require("express");
+﻿const express = require("express");
 const router = express.Router();
 
-const {
-  createCart,
-  getCart,
-  addProductToCart,
-  clearCart,
-  updateQuantity,
-  duplicateItem,
-  removeItem
-} = require("../controllers/quote.controller");
+// const createCart = require("../static-data/createCart.json");
+// const getCart = require("../static-data/getCart.json");
+// const addProductToCart = require("../static-data/addProductToCart.json");
+// const updateQuantity = require("../static-data/updateQuantity.json");
+// const deleteProduct = require("../static-data/deleteProduct.json");
+const {verifyToken}=require("../middleware/auth.middleware");
 
-const { verifyToken } = require("../middleware/auth.middleware");
+const {getCart, createCart, addProductToCart, updateQuantity, removeItem, clearCart, duplicateItem}=require("../controllers/quote.controller");
+const {validateAddToCart, validateCustomer, validateQuoteOwnership, validateUpdateQuantity, validateQuoteItemId} =require("../middleware/quote.middleware")
 
-// Create Cart
 router.post("/", verifyToken, createCart);
 
-// Get Active Cart
-router.get("/active", verifyToken, getCart);
 
-// Add Product
-router.post("/:id/items", verifyToken, addProductToCart);
+router.get("/active/:customerId",verifyToken,validateCustomer, getCart);
 
-// Duplicate Product
-router.post("/:id/items/:itemId/duplicate", verifyToken, duplicateItem);
+router.post("/:id/items",verifyToken,validateAddToCart, addProductToCart);
 
-// Clear Cart
-router.delete("/:id/items", verifyToken, clearCart);
 
-// Update Quantity
-router.patch("/:id/items/:itemId", verifyToken, updateQuantity);
+router.post("/:id/items/:itemId/duplicate",verifyToken,validateQuoteOwnership, validateQuoteItemId, duplicateItem);
 
-// Delete Product
-router.delete("/:id/items/:itemId", verifyToken, removeItem);
+router.delete("/:id/items",verifyToken,validateQuoteOwnership, clearCart);
 
+router.patch("/:id/items/:itemId", verifyToken, validateQuoteOwnership, validateUpdateQuantity, updateQuantity);
+
+router.delete("/:id/items/:itemId",verifyToken,validateQuoteOwnership, validateQuoteItemId, removeItem);
+
+// router.post("/:id/reset", resetDemo);
 module.exports = router;
