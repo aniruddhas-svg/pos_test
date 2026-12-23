@@ -191,6 +191,8 @@ const ProductModel=require("../models/product.Model");
 
 const CustomerModel = require("../models/customer.Model");
 
+const {calculateBillSummary}=require("../utils/billHelper");
+
 
 
 
@@ -244,7 +246,7 @@ const createCart = async (req, res) => {
       message: "Cart ready",
       data: {
         ...quote,
-        total_price: calculateTotal(items),
+        ...calculateBillSummary(items),
         items
       }
     });
@@ -255,30 +257,65 @@ const createCart = async (req, res) => {
 };
 
 //GET /api/quote/active?customer_id=1 - get active cart for logged-in cashier + customer
+// const getCart = async (req, res) => {
+//   try {
+//     const userId = req.user.user_id;
+//     const username = req.user.username;
+//     const customerId = req.params.customerId ? Number(req.params.customerId) : null;
+
+//     if (!customerId) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "customer_id not provided"
+//       });
+//     }
+
+//     //verify customer exists in MySQL before auto-creating a quote
+//     const customer = await CustomerModel.getCustomerById(customerId);
+//     if (!customer) {
+//       return res.status(404).json({
+//         success: false,
+//         message: `Customer not found`
+//       });
+//     }
+
+
+//     //find active quote or auto-create one for this cashier + customer
+//     let quote = await QuoteModel.findActiveQuote(userId, customerId);
+
+//     if (!quote) {
+//       const quoteNo = `TEP-${Date.now()}`;
+//       quote = await QuoteModel.createQuote({
+//         userId,
+//         customerId,
+//         quoteNo,
+//         createdBy: username
+//       });
+//     }
+
+//     const items = await QuoteModel.getQuoteItems(quote.quote_id);
+
+//     return res.status(200).json({
+//       success: true,
+//       message:"Cart fetched",
+//       data: {
+//         ...quote,
+//         total_price: calculateTotal(items),
+//         items
+//       }
+//     });
+//   } catch (error) {
+//     console.error("getCart error:", error);
+//     return res.status(500).json(errorData);
+//   }
+// };
 const getCart = async (req, res) => {
   try {
     const userId = req.user.user_id;
     const username = req.user.username;
-    const customerId = req.params.customerId ? Number(req.params.customerId) : null;
+    const customerId = req.customer.customer_id; // Already verified by middleware!
 
-    if (!customerId) {
-      return res.status(400).json({
-        success: false,
-        message: "customer_id not provided"
-      });
-    }
-
-    //verify customer exists in MySQL before auto-creating a quote
-    const customer = await CustomerModel.getCustomerById(customerId);
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: `Customer not found`
-      });
-    }
-
-
-    //find active quote or auto-create one for this cashier + customer
+    // 1. Find active quote or auto-create one for this cashier + customer
     let quote = await QuoteModel.findActiveQuote(userId, customerId);
 
     if (!quote) {
@@ -291,14 +328,15 @@ const getCart = async (req, res) => {
       });
     }
 
+    // 2. Fetch items and calculate total
     const items = await QuoteModel.getQuoteItems(quote.quote_id);
 
     return res.status(200).json({
       success: true,
-      message:"Cart fetched",
+      message: "Cart fetched",
       data: {
         ...quote,
-        total_price: calculateTotal(items),
+        ...calculateBillSummary(items),
         items
       }
     });
@@ -306,75 +344,105 @@ const getCart = async (req, res) => {
     console.error("getCart error:", error);
     return res.status(500).json(errorData);
   }
-};
+}; 
+
+
+
+
 
 
 
 
 
 //POST /api/quote/:id/items -> Add a product to a specific quote in MySQL
+// const addProductToCart = async (req, res) => {
+//   try {
+//     const userId = req.user.user_id;
+//     const username = req.user.username;
+//     const quoteId = Number(req.params.id);
+//     const { product_id, quantity = 1 } = req.body || {};
+
+//     if (!product_id) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "product_id is required"
+//       });
+//     }
+
+//     //verify the quote exists and belongs to the logged-in cashier
+//     const quote = await QuoteModel.getQuoteById(quoteId);
+//     if (!quote || quote.user_id !== userId) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Active quote not found for this user"
+//       });
+//     }
+
+//     //fetch product details (price & stock) from MySQL catalogue table
+//     const product = await ProductModel.getProductById(Number(product_id));
+//     if (!product) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Product not found"
+//       });
+//     }
+
+//     //insert into quote_items (or increment quantity if already in this quote)
+//     await QuoteModel.addOrIncrementQuoteItem({
+//       quoteId,
+//       productId: product.product_id,
+//       quantity: Number(quantity),
+//       price: product.price,
+//       createdBy: username
+//     });
+
+//     //fetch updated joined items and recalculate total_price
+//     const items = await QuoteModel.getQuoteItems(quoteId);
+
+
+//     return res.status(200).json({
+//       success: true,
+//       message: " Product added successfully",
+//       data:{
+//         quote_id:quote.quote_id,
+//         user_id:quote.user_id,
+//         customer_id:quote.customer_id,
+//         total_price: calculateTotal(items),
+//         items:items
+//       }
+//     });
+//   } catch (error) {
+//     console.error("addProductToCart error:", error);
+//     return res.status(500).json(errorData);
+//   }
+// };
 const addProductToCart = async (req, res) => {
   try {
-    const userId = req.user.user_id;
     const username = req.user.username;
-    const quoteId = Number(req.params.id);
-    const { product_id, quantity = 1 } = req.body || {};
+    const { quote, product } = req; // already verified & attached by quoteMiddleware
+    const quantity = Number(req.body?.quantity || 1);
 
-    if (!product_id) {
-      return res.status(400).json({
-        success: false,
-        message: "product_id is required"
-      });
-    }
-
-    //verify the quote exists and belongs to the logged-in cashier
-    const quote = await QuoteModel.getQuoteById(quoteId);
-    if (!quote || quote.user_id !== userId) {
-      return res.status(404).json({
-        success: false,
-        message: "Active quote not found for this user"
-      });
-    }
-
-    //fetch product details (price & stock) from MySQL catalogue table
-    const product = await ProductModel.getProductById(Number(product_id));
-    if (!product) {
-      return res.status(404).json({
-        success: false,
-        message: "Product not found"
-      });
-    }
-
-    //insert into quote_items (or increment quantity if already in this quote)
+    //insert into quote_items (or increment quantity)
     await QuoteModel.addOrIncrementQuoteItem({
-      quoteId,
+      quoteId: quote.quote_id,
       productId: product.product_id,
-      quantity: Number(quantity),
+      quantity,
       price: product.price,
       createdBy: username
     });
 
-    //fetch updated joined items and recalculate total_price
-    const items = await QuoteModel.getQuoteItems(quoteId);
+    //fetch updated items and recalculate total_price
+    const items = await QuoteModel.getQuoteItems(quote.quote_id);
 
-    // return res.status(200).json({
-    //   success: true,
-    //   message: "Product added successfully",
-    //   quote_id: quote.quote_id,
-    //   user_id: quote.user_id,
-    //   customer_id: quote.customer_id,
-    //   total_price: calculateTotal(items),
-    //   cartItems: items
-    // });
     return res.status(200).json({
       success: true,
-      message: " Product added successfully",
-      data:{
-        quote_id:quote.quote_id,
-        user_id:quote.user_id,
-        customer_id:quote.customer_id,
-        total_price: calculateTotal(items),
-        items:items
+      message: "Product added successfully",
+      data: {
+        quote_id: quote.quote_id,
+        user_id: quote.user_id,
+        customer_id: quote.customer_id,
+        ...calculateBillSummary(items),
+        items
       }
     });
   } catch (error) {
@@ -385,72 +453,39 @@ const addProductToCart = async (req, res) => {
 
 
 
-// PATCH /api/quote/:id/items/:itemId -> increase(+1) or decrease(-1) item quantity
+//PATCH /api/quote/:id/items/:itemId -> increase(+1) or decrease(-1) item quantity
 const updateQuantity = async (req, res) => {
   try {
-    const userId = req.user.user_id;
     const username = req.user.username;
-    const quoteId = Number(req.params.id);
-    const quoteItemId = Number(req.params.itemId);
-    const {action} = req.body || {};   //"action": "increment" or "decrement" from frontend 
-
-    if (action !== "increment" && action !== "decrement") {
-      return res.status(400).json({
-        success: false,
-        message: "action must be 'increment' or 'decrement'"
-      });
-    }
-
-    //verify the quote exists and belongs to the logged-in user
-    const quote = await QuoteModel.getQuoteById(quoteId);
-    if (!quote || quote.user_id !== userId) {
-      return res.status(404).json({
-        success: false,
-        message: "Active quote not found for this user"
-      });
-    }
-
-    //fetch the existing item
-    const existingItem = await QuoteModel.getQuoteItemById(quoteId, quoteItemId);
-    if (!existingItem) {
-      return res.status(404).json({
-        success: false,
-        message: "Item not found in this quote"
-      });
-    }
+    const { quote, existingItem } = req; // Already verified by middleware!
+    const { action } = req.body;
 
     //calculate new quantity (+1 or -1)
     const newQuantity =
       action === "increment"
-        ? existingItem.quantity + 1
-        : existingItem.quantity - 1;
+        ? Number(existingItem.quantity) + 1
+        : Number(existingItem.quantity) - 1;
 
+    //update quantity in DB
     await QuoteModel.updateQuoteItemQuantity({
-      quoteId,
-      quoteItemId,
+      quoteId: quote.quote_id,
+      quoteItemId: existingItem.quote_item_id,
       quantity: newQuantity,
       updatedBy: username
     });
 
-    //return updated cart items and recalculated total_price
-    const items = await QuoteModel.getQuoteItems(quoteId);
+    //fetch updated items and recalculate total_price
+    const items = await QuoteModel.getQuoteItems(quote.quote_id);
 
-    // return res.status(200).json({
-    //   success: true,
-    //   message: newQuantity <= 0 ? "Item removed from cart" : "Quantity updated successfully",
-    //   quote_id: quote.quote_id,
-    //   total_price: calculateTotal(items),
-    //   cartItems: items
-    // });
-      return res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Quantity Updated",
-      data:{
-        quote_id:quote.quote_id,
-        user_id:quote.user_id,
-        customer_id:quote.customer_id,
-        total_price: calculateTotal(items),
-        items:items
+      data: {
+        quote_id: quote.quote_id,
+        user_id: quote.user_id,
+        customer_id: quote.customer_id,
+        ...calculateBillSummary(items),
+        items
       }
     });
   } catch (error) {
@@ -464,56 +499,31 @@ const updateQuantity = async (req, res) => {
 
 
 
+
 //DELETE /api/quote/:id/items/:itemId  (delete a single item row (by quote_item_id)) (makes status 0 in the table)
 const removeItem = async (req, res) => {
   try {
-    const userId = req.user.user_id;
     const username = req.user.username;
-    const quoteId = Number(req.params.id);
-    const quoteItemId = Number(req.params.itemId);
-
-    //verify the quote exists and belongs to the logged-in user
-    const quote = await QuoteModel.getQuoteById(quoteId);
-    if (!quote || quote.user_id !== userId) {
-      return res.status(404).json({
-        success: false,
-        message: "Active quote not found for this user"
-      });
-    }
+    const { quote, existingItem } = req; // Already verified by middleware!
 
     //delete the item row in MySQL (sets status = 0)
-    const deleted = await QuoteModel.deleteQuoteItem({
-      quoteId,
-      quoteItemId,
+    await QuoteModel.deleteQuoteItem({
+      quoteId: quote.quote_id,
+      quoteItemId: existingItem.quote_item_id,
       updatedBy: username
     });
 
-    if (!deleted) {
-      return res.status(404).json({
-        success: false,
-        message: "Item not found in this quote"
-      });
-    }
-
-    //eturn updated items and recalculated total_price
-    const items = await QuoteModel.getQuoteItems(quoteId);
-
-    // return res.status(200).json({
-    //   success: true,
-    //   message: "Item removed from cart",
-    //   quote_id: quote.quote_id,
-    //   total_price: calculateTotal(items),
-    //   cartItems: items
-    // });
-      return res.status(200).json({
+    //return updated items and recalculated total_price
+    const items = await QuoteModel.getQuoteItems(quote.quote_id);
+    return res.status(200).json({
       success: true,
       message: "Item removed",
-      data:{
-        quote_id:quote.quote_id,
-        user_id:quote.user_id,
-        customer_id:quote.customer_id,
-        total_price: calculateTotal(items),
-        items:items
+      data: {
+        quote_id: quote.quote_id,
+        user_id: quote.user_id,
+        customer_id: quote.customer_id,
+        ...calculateBillSummary(items),
+        items
       }
     });
   } catch (error) {
@@ -524,44 +534,28 @@ const removeItem = async (req, res) => {
 
 
 
+
 //DELETE /api/quote/:id/items -> Clear all items from a specific quote
 const clearCart = async (req, res) => {
   try {
-    const userId = req.user.user_id;
     const username = req.user.username;
-    const quoteId = Number(req.params.id);
-
-    //verify the quote exists and belongs to the logged-in user
-    const quote = await QuoteModel.getQuoteById(quoteId);
-    if (!quote || quote.user_id !== userId) {
-      return res.status(404).json({
-        success: false,
-        message: "Active quote not found for this user"
-      });
-    }
+    const { quote } = req; //already verified & attached by validateQuoteOwnership
 
     //delete all active items for this quote_id
     await QuoteModel.clearQuoteItems({
-      quoteId,
+      quoteId: quote.quote_id,
       updatedBy: username
     });
 
-    // return res.status(200).json({
-    //   success: true,
-    //   message: "Cart cleared successfully",
-    //   quote_id: quote.quote_id,
-    //   total_price: 0,
-    //   cartItems: []
-    // });
-      return res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Cart cleared",
-      data:{
-        quote_id:quote.quote_id,
-        user_id:quote.user_id,
-        customer_id:quote.customer_id,
-        total_price: 0,
-        items:[]
+      data: {
+        quote_id: quote.quote_id,
+        user_id: quote.user_id,
+        customer_id: quote.customer_id,
+        ...calculateBillSummary([]),
+        items: []
       }
     });
   } catch (error) {
@@ -572,65 +566,46 @@ const clearCart = async (req, res) => {
 
 
 
-//POST /api/quote/:id/items/:quoteItemId/duplicate
-const duplicateItem = async(req,res) => {
-  try{
-    const userId = req.user.user_id;
-    const username = req.user.username;
-    const quoteId = Number(req.params.id);
-    const quoteItemId = Number(req.params.itemId);
 
-    //verify the quote exists and belongs to the logged-in user
-    const quote = await QuoteModel.getQuoteById(quoteId);
-    if (!quote || quote.user_id !== userId) {
-      return res.status(404).json({
-        success: false,
-        message: "Active quote not found for this user"
-      });
-    }
+
+
+
+
+
+//POST /api/quote/:id/items/:quoteItemId/duplicate
+const duplicateItem = async (req, res) => {
+  try {
+    const username = req.user.username;
+    const { quote, existingItem } = req; //already verified by middleware
+
     //duplicate the item row in MySQL (creates a new row with its own quote_item_id)
     const newQuoteItemId = await QuoteModel.duplicateQuoteItem({
-      quoteId,
-      quoteItemId,
+      quoteId: quote.quote_id,
+      quoteItemId: existingItem.quote_item_id,
       createdBy: username
     });
 
-    if(!newQuoteItemId){
-      return res.status(404).json({
-        success: false,
-        message: "Item not found in this quote"
-      });
-    }
-
     //fetch updated joined items and recalculate total_price
-    const items = await QuoteModel.getQuoteItems(quoteId);
+    const items = await QuoteModel.getQuoteItems(quote.quote_id);
 
-    // return res.status(200).json({
-    //   success: true,
-    //   message: "Item duplicated successfully",
-    //   quote_id: quote.quote_id,
-    //   duplicated_item_id: newQuoteItemId,
-    //   total_price: calculateTotal(items),
-    //   cartItems: items
-    // });
-      return res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Item duplicated",
-      data:{
-        quote_id:quote.quote_id,
+      data: {
+        quote_id: quote.quote_id,
         duplicated_item_id: newQuoteItemId,
-        user_id:quote.user_id,
-        customer_id:quote.customer_id,
-        total_price: calculateTotal(items),
-        items:items
+        user_id: quote.user_id,
+        customer_id: quote.customer_id,
+        ...calculateBillSummary(items),
+        items
       }
     });
-
-  }catch(error){
+  } catch (error) {
     console.error("duplicateItem error:", error);
     return res.status(500).json(errorData);
   }
-}
+};
+
 
 
 
