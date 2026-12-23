@@ -1,5 +1,5 @@
 {
-	"sucsess":true,
+	"success":true,
 	"message":"Customer Fetched Successfully",
 	"customer":{
 	"id": 1,

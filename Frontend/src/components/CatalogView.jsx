@@ -5,6 +5,7 @@ import POSSidebar from "./POSSidebar";
 import "../styles/POS.css";
 
 function CatalogView({
+  products,
   filteredProducts,
   loading,
   error,
@@ -21,6 +22,7 @@ function CatalogView({
       <main className="pos-main">
         <div className="pos-content catalog-view">
           <section className="catalog-page">
+
             <div className="catalog-page-header">
               <div>
                 <h1>Eyewear &amp; Optical Catalog</h1>
@@ -47,7 +49,7 @@ function CatalogView({
                 ))}
               </div>
             </div>
-                
+
             <div className="catalog-page-search">
               <input
                 value={search}
@@ -105,6 +107,7 @@ function CatalogView({
                 </>
               )}
             </div>
+
           </section>
         </div>
       </main>

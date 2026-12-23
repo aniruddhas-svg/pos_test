@@ -35,6 +35,7 @@ function POSView({
   updateQuantity,
   toggleLens,
   removeProduct,
+  duplicateProduct,
   subtotal,
   discount,
   gst,
@@ -154,6 +155,7 @@ function POSView({
               updateQuantity={updateQuantity}
               toggleLens={toggleLens}
               removeProduct={removeProduct}
+              duplicateProduct={duplicateProduct}
             />
 
           </section>

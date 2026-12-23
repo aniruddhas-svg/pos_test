@@ -11,7 +11,7 @@ export const API_ENDPOINTS = {
 };
 
 // Common headers
-const getHeaders = () => {
+  const getHeaders = () => {
   const token = localStorage.getItem("token");
 
   return {
@@ -61,6 +61,52 @@ export const getApiData = async (endpoint) => {
 
   } catch (error) {
     console.error("GET API Error:", error.message);
+    throw error;
+  }
+};
+
+
+// PATCH API method
+export const patchApiData = async (endpoint, payload) => {
+  try {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+      method: "PATCH",
+      headers: getHeaders(),
+      body: JSON.stringify(payload)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "API request failed");
+    }
+
+    return data;
+
+  } catch (error) {
+    console.error("PATCH API Error:", error.message);
+    throw error;
+  }
+};
+
+// DELETE API method
+export const deleteApiData = async (endpoint) => {
+  try {
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
+      method: "DELETE",
+      headers: getHeaders()
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "API request failed");
+    }
+
+    return data;
+
+  } catch (error) {
+    console.error("DELETE API Error:", error.message);
     throw error;
   }
 };

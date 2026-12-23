@@ -10,7 +10,8 @@ function CustomersView({
   loading,
   error,
   search,
-  setSearch
+  setSearch,
+  handleSelectCustomer
 }) {
   return (
     <div className="pos-layout">
@@ -21,8 +22,8 @@ function CustomersView({
 
           <div className="customers-header">
             <div>
-              <h1>Customers</h1>
-              <p>View and manage your customer information.</p>
+              <h1>Customer Directory & Encircle</h1>
+              <p>Select a customer card to attach to the active order.</p>
             </div>
 
             <div className="customers-count">
@@ -45,10 +46,10 @@ function CustomersView({
           </div>
 
           <div className="customers-table-card">
-            <div className="customers-table-heading">
+            {/* <div className="customers-table-heading">
               <h3>Customer List</h3>
               <span>{filteredCustomers.length} results</span>
-            </div>
+            </div> */}
 
             {loading ? (
               <p className="customers-message">Loading customers...</p>
@@ -73,7 +74,11 @@ function CustomersView({
 
                   <tbody>
                     {filteredCustomers.map((customer) => (
-                      <tr key={customer.id}>
+                      <tr
+                        key={customer.id}
+                        onClick={() => handleSelectCustomer(customer.id)}
+                        style={{ cursor: "pointer" }}
+                      >
                         <td>
                           <div className="customer-name-cell">
                             <div className="customer-avatar">

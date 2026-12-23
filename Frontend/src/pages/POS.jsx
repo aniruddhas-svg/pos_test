@@ -1,6 +1,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import POSView from "../components/POSView";
+import {
+  getActiveCart,
+  addProductToCart,
+  updateCartItemQuantity,
+  removeCartItem,
+  duplicateCartItem
+} from "../services/quoteService";
 
 // ORIGINAL DEMO PRODUCTS
 
@@ -172,17 +179,90 @@ function POS() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
 
-  const [cart, setCart] = useState([
-    { ...demoProducts[1], quantity: 1, lens: true, lensPrice: 990 },
-    { ...demoProducts[2], quantity: 1, lens: false, lensPrice: 0 }
-  ]);
+  const [cartLoading, setCartLoading] = useState(true);
+  const [quoteId, setQuoteId] = useState(null);
+
+  const [cart, setCart] = useState(() => {
+    const savedCart = sessionStorage.getItem("posCart");
+
+    if (savedCart) {
+      try {
+        return JSON.parse(savedCart);
+      } catch (error) {
+        console.error("Error loading saved cart:", error);
+      }
+    }
+
+    return [
+      { ...demoProducts[1], quantity: 1, lens: true, lensPrice: 990 },
+      { ...demoProducts[2], quantity: 1, lens: false, lensPrice: 0 }
+    ];
+  });
+
+  // SAVE CART IN SESSION STORAGE
+  useEffect(() => {
+    if (!cartLoading) {
+      sessionStorage.setItem("posCart", JSON.stringify(cart));
+    }
+  }, [cart, cartLoading]);
+
+
+  // FETCH ACTIVE CART FROM BACKEND
+  useEffect(() => {
+    const loadActiveCart = async () => {
+      try {
+        const data = await getActiveCart();
+
+        if (data.success) {
+          setQuoteId(data.quote_id);
+
+          const formattedCart = data.cartItems.map((item) => ({
+            ...item,
+            name: item.product_name,
+            code: item.sku,
+            lens: false,
+            lensPrice: 0
+          }));
+
+          setCart(formattedCart);
+        }
+      } catch (error) {
+        console.error("Error fetching active cart:", error);
+      } finally {
+        setCartLoading(false);
+      }
+    };
+
+    loadActiveCart();
+  }, []);
+
 
   // CUSTOMER STATES
-
   const [showCustomerPanel, setShowCustomerPanel] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerTab, setCustomerTab] = useState("existing");
   const [selectedCustomer, setSelectedCustomer] = useState(initialCustomer);
+
+  // RECEIVE CUSTOMER SELECTED FROM CUSTOMERS PAGE
+  useEffect(() => {
+    const storedCustomer = sessionStorage.getItem(
+      "selectedCustomerForPOS"
+    );
+
+    if (storedCustomer) {
+      try {
+        const customer = JSON.parse(storedCustomer);
+
+        setSelectedCustomer(customer);
+
+        // Remove after receiving the customer
+        sessionStorage.removeItem("selectedCustomerForPOS");
+      } catch (error) {
+        console.error("Error loading selected customer:", error);
+      }
+    }
+  }, []);
+
   const [customers, setCustomers] = useState(initialCustomers);
 
   // PRESCRIPTION STATES
@@ -307,34 +387,47 @@ function POS() {
 
   // ADD PRODUCT TO CART
 
-  const addProduct = (product) => {
-    setCart((previousCart) => {
-      const existing = previousCart.find(
-        (item) => item.id === product.id
-      );
-
-      if (existing) {
-        return previousCart.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
+  const addProduct = async (product) => {
+    try {
+      if (!quoteId) {
+        console.error("Active cart is not available");
+        return;
       }
 
-      return [
-        ...previousCart,
-        {
-          ...product,
-          quantity: 1,
-          lens: false,
-          lensPrice: 0
-        }
-      ];
-    });
+      const data = await addProductToCart(
+        quoteId,
+        product.id,
+        1
+      );
+
+      if (data.success) {
+        setCart((previousCart) =>
+          data.cartItems.map((item) => {
+            const existingItem = previousCart.find(
+              (previous) => previous.id === item.id
+            );
+
+            return {
+              ...item,
+              name: item.product_name,
+              code: item.sku,
+              lens: existingItem?.lens ?? false,
+              lensPrice: existingItem?.lensPrice ?? 0
+            };
+          })
+        );
+      }
+    } catch (error) {
+      console.error("Error adding product to cart:", error);
+    }
   };
+
+
   // RECEIVE PRODUCT FROM CATALOG PAGE
 
   useEffect(() => {
+    if (!quoteId) return;
+
     const storedProduct = sessionStorage.getItem(
       "catalogProductToAdd"
     );
@@ -346,21 +439,55 @@ function POS() {
 
       sessionStorage.removeItem("catalogProductToAdd");
     }
-  }, []);
+  }, [quoteId]);
 
   // UPDATE PRODUCT QUANTITY
 
-  const updateQuantity = (id, amount) => {
-    setCart((previousCart) =>
-      previousCart
-        .map((item) =>
-          item.id === id
-            ? { ...item, quantity: item.quantity + amount }
-            : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
+  const updateQuantity = async (id, amount) => {
+    console.log("UPDATE QUANTITY CALLED");
+    console.log("Product ID:", id);
+    console.log("Quote ID:", quoteId);
+    console.log("Current Cart:", cart);
+
+    try {
+      const currentItem = cart.find((item) => item.id === id);
+
+      console.log("Current Item:", currentItem);
+
+      if (!currentItem || !quoteId) {
+        console.log("Missing currentItem or quoteId");
+        return;
+      }
+
+      const newQuantity = currentItem.quantity + amount;
+
+      console.log("New Quantity:", newQuantity);
+
+      if (newQuantity <= 0) return;
+
+      const data = await updateCartItemQuantity(
+        quoteId,
+        id,
+        newQuantity
+      );
+
+      console.log("PATCH API RESPONSE:", data);
+
+      if (data.success) {
+        setCart((previousCart) =>
+          previousCart.map((item) =>
+            item.id === id
+              ? { ...item, quantity: newQuantity }
+              : item
+          )
+        );
+      }
+
+    } catch (error) {
+      console.error("Error updating product quantity:", error);
+    }
   };
+
 
   // TOGGLE LENS
 
@@ -380,10 +507,53 @@ function POS() {
 
   // REMOVE PRODUCT
 
-  const removeProduct = (id) => {
-    setCart((previousCart) =>
-      previousCart.filter((item) => item.id !== id)
-    );
+  const removeProduct = async (id) => {
+    try {
+      if (!quoteId) {
+        console.error("Quote ID not found");
+        return;
+      }
+
+      const data = await removeCartItem(quoteId, id);
+
+      if (data.success) {
+        setCart((previousCart) =>
+          previousCart.filter((item) => item.id !== id)
+        );
+
+        console.log("Product removed successfully");
+      }
+    } catch (error) {
+      console.error("Error removing product:", error);
+    }
+  };
+
+  // DUPLICATE PRODUCT
+  const duplicateProduct = async (id) => {
+  try {
+    if (!quoteId) {
+      console.error("Quote ID not found");
+      return;
+    }
+
+    const data = await duplicateCartItem(quoteId, id);
+
+    if (data.success) {
+      const updatedCart = data.cartItems.map((item) => ({
+        ...item,
+        name: item.product_name,
+        code: item.sku,
+        lens: false,
+        lensPrice: 0
+      }));
+
+      setCart(updatedCart);
+
+      console.log("Product duplicated successfully");
+    }
+  } catch (error) {
+    console.error("Error duplicating product:", error);
+  }
   };
 
   // PRESCRIPTION FUNCTIONS
@@ -541,6 +711,7 @@ function POS() {
       updateQuantity={updateQuantity}
       toggleLens={toggleLens}
       removeProduct={removeProduct}
+      duplicateProduct={duplicateProduct}
       subtotal={subtotal}
       discount={discount}
       gst={gst}

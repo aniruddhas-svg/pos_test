@@ -1,29 +1,26 @@
-
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import CustomersView from "../components/CustomersView";
+import { getApiData, API_ENDPOINTS } from "../services/api";
 
 function Customers() {
+  const navigate = useNavigate();
+
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
 
-  // FETCH CUSTOMERS FROM API
+  // FETCH ALL CUSTOMERS FROM API
   useEffect(() => {
     const fetchCustomers = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const response = await fetch(
-          "http://localhost:5000/api/customer"
+        const data = await getApiData(
+          `${API_ENDPOINTS.CUSTOMER}/all`
         );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch customers");
-        }
-
-        const data = await response.json();
 
         if (data.success && Array.isArray(data.customerData)) {
           const mappedCustomers = data.customerData.map((item) => ({
@@ -40,7 +37,7 @@ function Customers() {
         }
       } catch (err) {
         console.error("Customer API Error:", err);
-        setError("Unable to load customers.");
+        setError(err.message || "Unable to load customers.");
       } finally {
         setLoading(false);
       }
@@ -48,6 +45,38 @@ function Customers() {
 
     fetchCustomers();
   }, []);
+
+  // SELECT CUSTOMER AND SEND TO POS
+  const handleSelectCustomer = async (customerId) => {
+    try {
+      const data = await getApiData(
+        `${API_ENDPOINTS.CUSTOMER}/${customerId}`
+      );
+
+      if (data.success && data.customer) {
+        const customer = {
+          id: data.customer.id,
+          name: `${data.customer.first_name || ""} ${data.customer.last_name || ""}`.trim(),
+          phone: data.customer.mobile_number || "",
+          email: "",
+          points: 0,
+          initials: `${data.customer.first_name?.[0] || ""}${data.customer.last_name?.[0] || ""}`.toUpperCase()
+        };
+
+        sessionStorage.setItem(
+          "selectedCustomerForPOS",
+          JSON.stringify(customer)
+        );
+
+        navigate("/pos");
+      } else {
+        throw new Error(data.message || "Unable to fetch customer details");
+      }
+    } catch (err) {
+      console.error("Customer Details API Error:", err);
+      alert(err.message || "Unable to select customer.");
+    }
+  };
 
   // FILTER CUSTOMERS
   const filteredCustomers = useMemo(() => {
@@ -71,6 +100,7 @@ function Customers() {
       error={error}
       search={search}
       setSearch={setSearch}
+      handleSelectCustomer={handleSelectCustomer}
     />
   );
 }

@@ -1,9 +1,9 @@
 
 import { useEffect, useState } from "react";
-import CatalogView from "../components/CatalogView";
 import { useNavigate } from "react-router-dom";
-import { getApiData, API_ENDPOINTS } from "../services/api";
 
+import CatalogView from "../components/CatalogView";
+import { getApiData, API_ENDPOINTS } from "../services/api";
 
 function Catalog() {
   const navigate = useNavigate();
@@ -14,34 +14,19 @@ function Catalog() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All Items");
 
-  // Fetch products from TL API using JWT
+  // FETCH PRODUCTS FROM API
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
         setError("");
 
-        const token = localStorage.getItem("token");
+    const endpoint =
+      category === "All Items"
+        ? API_ENDPOINTS.CATALOGUE
+        : `${API_ENDPOINTS.CATALOGUE}?category=${encodeURIComponent(category)}`;
 
-        if (!token) {
-          throw new Error("Authentication token not found. Please login again.");
-        }
-
-        const response = await fetch(
-          "http://localhost:5000/api/catalogue",
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
-          }
-        );
-
-        const data = await getApiData(API_ENDPOINTS.CATALOGUE);
-
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to fetch products");
-        }
+    const data = await getApiData(endpoint);
 
         if (data.success && Array.isArray(data.products)) {
           const mappedProducts = data.products.map((item) => ({
@@ -52,12 +37,12 @@ function Catalog() {
             category: item.category,
             color: (item.color || "").toLowerCase(),
             material: item.material || "",
-            size: `${item.height || ""}–${item.width || ""}–${item.temple_length || ""}`
+            size: `${item.height || ""}-${item.width || ""}-${item.temple_length || ""}`
           }));
 
           setProducts(mappedProducts);
         } else {
-          throw new Error("Invalid catalogue response");
+          throw new Error(data.message || "Invalid catalogue response");
         }
       } catch (err) {
         console.error("Catalogue API Error:", err);
@@ -68,9 +53,9 @@ function Catalog() {
     };
 
     fetchProducts();
-  }, []);
+  }, [category]);
 
-  // Filter products
+  // FILTER PRODUCTS
   const filteredProducts = products.filter((product) => {
     const query = search.trim().toLowerCase();
 
@@ -84,27 +69,53 @@ function Catalog() {
     return matchesSearch && matchesCategory;
   });
 
-  // Add product function
-  const addProduct = (product) => {
-    const productForPOS = {
-      ...product,
-      category:
-        product.category === "Eyeglasses"
-          ? "Frames"
-          : product.category === "Sunglasses"
-          ? "Shades"
-          : product.category === "Contact Lenses"
-          ? "Contacts"
-          : product.category,
-      catalogCategory: product.category
-    };
+  // ADD PRODUCT TO POS
 
-    sessionStorage.setItem(
-      "catalogProductToAdd",
-      JSON.stringify(productForPOS)
-    );
+  const addProduct = async (product) => {
+    try {
+      // FETCH COMPLETE PRODUCT DETAILS BY ID
+      const data = await getApiData(
+        `${API_ENDPOINTS.CATALOGUE}/${product.id}`
+      );
 
-    navigate("/pos");
+      if (!data.success || !data.id) {
+        throw new Error(data.message || "Unable to fetch product details");
+      }
+
+      // MAP API RESPONSE FOR POS
+      const productForPOS = {
+        id: data.id,
+        name: data.product_name,
+        code: data.sku,
+        price: data.price,
+        category:
+          data.category === "Eyeglasses"
+            ? "Frames"
+            : data.category === "Sunglasses"
+            ? "Shades"
+            : data.category === "Contact Lenses"
+            ? "Contacts"
+            : data.category,
+        catalogCategory: data.category,
+        color: (data.color || "").toLowerCase(),
+        material: data.material || "",
+        size: `${data.height || ""}-${data.width || ""}-${data.temple_length || ""}`,
+        stock: data.stock,
+        image: data.image
+      };
+
+      // STORE PRODUCT FOR POS
+      sessionStorage.setItem(
+        "catalogProductToAdd",
+        JSON.stringify(productForPOS)
+      );
+
+      navigate("/pos");
+
+    } catch (err) {
+      console.error("Product Details API Error:", err);
+      alert(err.message || "Unable to add product.");
+    }
   };
 
   return (

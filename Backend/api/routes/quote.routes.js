@@ -1,36 +1,38 @@
+
 const express = require("express");
 const router = express.Router();
 
-const createCart = require("../static-data/createCart.json");
-// const getCart = require("../static-data/getCart.json");
-// const addProductToCart = require("../static-data/addProductToCart.json");
-const updateQuantity = require("../static-data/updateQuantity.json");
-const deleteProduct = require("../static-data/deleteProduct.json");
-const {verifyToken}=require("../middleware/auth.middleware");
+const {
+  createCart,
+  getCart,
+  addProductToCart,
+  clearCart,
+  updateQuantity,
+  duplicateItem,
+  removeItem
+} = require("../controllers/quote.controller");
 
-const {getCart, addProductToCart, clearCart, duplicateItem, removeItem}=require("../controllers/quote.controller");
+const { verifyToken } = require("../middleware/auth.middleware");
 
+// Create Cart
+router.post("/", verifyToken, createCart);
 
-router.post("/", (req, res) => {
-  res.json(createCart);
-});
+// Get Active Cart
+router.get("/active", verifyToken, getCart);
 
-// router.get("/active", (req, res) => {
-//   res.json(getCart);
-// });
-router.get("/active",verifyToken, getCart);
+// Add Product
+router.post("/:id/items", verifyToken, addProductToCart);
 
-router.post("/:id/items",verifyToken, addProductToCart);
+// Duplicate Product
+router.post("/:id/items/:itemId/duplicate", verifyToken, duplicateItem);
 
-// router.post("/:id/reset", resetDemo);
-router.post("/:id/items/:itemId/duplicate",verifyToken, duplicateItem);
+// Clear Cart
+router.delete("/:id/items", verifyToken, clearCart);
 
-router.delete("/:id/items",verifyToken, clearCart);
+// Update Quantity
+router.patch("/:id/items/:itemId", verifyToken, updateQuantity);
 
-router.patch("/:id/items/:itemId", (req, res) => {
-  res.json(updateQuantity);
-});
-
-router.delete("/:id/items/:itemId",verifyToken, removeItem);
+// Delete Product
+router.delete("/:id/items/:itemId", verifyToken, removeItem);
 
 module.exports = router;
