@@ -51,7 +51,7 @@
 
 
 const pool = require("../config/db");
-const { createCart, getCart } = require("../controllers/quote.controller");
+
 
 //get active quote with corresponding customer_id and user_id
 const findActiveQuote = async (userId, customerId) => {
@@ -191,13 +191,15 @@ const duplicateQuoteItem = async ({ quoteId, quoteItemId, createdBy }) => {
 };
 
 
-module.exports = { findActiveQuote, createQuote, getQuoteById, getQuoteItems,
+module.exports = { 
+  findActiveQuote, 
+  createQuote, 
+  getQuoteById, 
+  getQuoteItems,
   getQuoteItemById, 
   addOrIncrementQuoteItem, 
   updateQuoteItemQuantity,
   deleteQuoteItem,
   clearQuoteItems,
-  duplicateQuoteItem,
-  createCart,
-  getCart
+  duplicateQuoteItem
  };
